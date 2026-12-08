@@ -160,7 +160,7 @@ function build(){
     if(i==0||A[i-1].g!=a.g){const h=document.createElement('h2');h.textContent=a.g;h.style.margin='16px 0 2px';$('assets').appendChild(h)}
     const m=a.v.length,c=a.v[m-1]/a.v[m-2]-1,b=document.createElement('button');
     b.className='asset';b.setAttribute('aria-pressed',i==ai);
-    b.innerHTML=⁠ <span>${a.n}<small>${a.s}</small></span><span style="text-align:right">${fmt(a.v[m-1])}<small class="${c>=0?'up':'dn'}">${pct(c)}</small></span> ⁠;
+    b.innerHTML='<span>'+a.n+'<small>'+a.s+'</small></span><span style="text-align:right">'+fmt(a.v[m-1])+'<small class="'+(c>=0?'up':'dn')+'">'+pct(c)+'</small></span>';
     b.onclick=()=>{ai=i;hov=null;selEv=null;refresh()};$('assets').appendChild(b);
   });
   [['rng',RANGES,()=>rn,i=>{rn=i;setView();hov=null;sync()}],['hor',HORS,()=>hi,i=>{hi=i;forecast();setView();hov=null;sync()}]].forEach(([id,L,get,set])=>{
@@ -180,18 +180,18 @@ function readout(idx){
   const a=A[ai],rows=$('rows');
   $('nm').textContent=a.n;$('sy').textContent=a.s;
   const E=(selEv&&a.ev.includes(selEv))?selEv:(idx<n?a.ev.find(e=>Math.abs(e.i-idx)<=Math.max(4,(ve-vs)/50)):null),evb=$('ev');
-  if(E){const up=E.ch>=0;evb.hidden=false;evb.innerHTML=⁠ ${E===selEv?'<button type="button" class="evx" aria-label="Cerrar">Cerrar ✕</button>':''}<b>${up?'Subida':'Caída'} de ${pct(E.ch)}</b><span>${dt(E.i-15,true)} – ${dt(E.i,true)}</span><p><a href="${newsUrl(a,E)}" target="_blank" rel="noopener">Ver noticias de ese período</a></p> ⁠;const x=evb.querySelector('.evx');if(x)x.onclick=()=>{selEv=null;draw()}}else evb.hidden=true;
+  if(E){const up=E.ch>=0;evb.hidden=false;evb.innerHTML=(E===selEv?'<button type="button" class="evx" aria-label="Cerrar">Cerrar ✕</button>':'')+'<b>'+(up?'Subida':'Caída')+' de '+pct(E.ch)+'</b><span>'+dt(E.i-15,true)+' – '+dt(E.i,true)+'</span><p><a href="'+newsUrl(a,E)+'" target="_blank" rel="noopener">Ver noticias de ese período</a></p>';const x=evb.querySelector('.evx');if(x)x.onclick=()=>{selEv=null;draw()}}else evb.hidden=true;
   const base=a.v[Math.max(0,Math.ceil(vs))];
   if(idx<n){
     const v=a.v[idx];
     $('rd').textContent=dt(idx);$('rv').textContent=fmt(v);
     const c=v/base-1;$('rk').className='k '+(c>=0?'up':'dn');$('rk').textContent=pct(c)+' desde el inicio del período';
-    rows.innerHTML=⁠ <dt>Tipo</dt><dd>Dato histórico</dd><dt>Máx. del período</dt><dd>${fmt(Math.max(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd><dt>Mín. del período</dt><dd>${fmt(Math.min(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd> ⁠;
+    rows.innerHTML='<dt>Tipo</dt><dd>Dato histórico</dd><dt>Máx. del período</dt><dd>'+fmt(Math.max(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))+'</dd><dt>Mín. del período</dt><dd>'+fmt(Math.min(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))+'</dd>';
   }else{
     const k=idx-n,v=F.mid[k],step=k+1,conf=Math.round(100*Math.exp(-step/45));
     $('rd').textContent=dt(idx)+' · proyección';$('rv').textContent=fmt(v);
     const c=v/a.v[n-1]-1;$('rk').className='k '+(c>=0?'up':'dn');$('rk').textContent=pct(c)+' frente a hoy';
-    rows.innerHTML=⁠ <dt>Rango probable</dt><dd>${fmt(F.lo[k])} – ${fmt(F.hi[k])}</dd><dt>Margen</dt><dd>± ${((F.hi[k]-F.lo[k])/2/v*100).toLocaleString('es',{maximumFractionDigits:1})} %</dd><dt>Confianza</dt><dd>${conf} %</dd><dd style="grid-column:1/-1;text-align:left"><div class="bar"><div style="width:${conf}%"></div></div></dd> ⁠;
+    rows.innerHTML='<dt>Rango probable</dt><dd>'+fmt(F.lo[k])+' – '+fmt(F.hi[k])+'</dd><dt>Margen</dt><dd>± '+((F.hi[k]-F.lo[k])/2/v*100).toLocaleString('es',{maximumFractionDigits:1})+' %</dd><dt>Confianza</dt><dd>'+conf+' %</dd><dd style="grid-column:1/-1;text-align:left"><div class="bar"><div style="width:'+conf+'%"></div></div></dd>';
   }
 }
 function draw(){
@@ -236,9 +236,9 @@ function draw(){
   let px=X(n-1),py=Y(a.v[n-1]),pl=py,ph=py;
   for(let j=0;j<h;j++){
     const x=X(n+j),al=.1+.85*Math.pow(1-j/h,1.3),yl=Y(F.hi[j]),yh=Y(F.lo[j]);
-    c.fillStyle=⁠ rgba(61,220,132,${al*.16}) ⁠;
+    c.fillStyle='rgba(61,220,132,'+(al*.16)+')';
     c.beginPath();c.moveTo(px,pl);c.lineTo(x,yl);c.lineTo(x,yh);c.lineTo(px,ph);c.closePath();c.fill();
-    c.strokeStyle=⁠ rgba(61,220,132,${al}) ⁠;c.lineWidth=2;
+    c.strokeStyle='rgba(61,220,132,'+al+')';c.lineWidth=2;
     const y=Y(F.mid[j]);c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();
     px=x;py=y;pl=yl;ph=yh;
   }
