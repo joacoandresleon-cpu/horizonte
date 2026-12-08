@@ -18,7 +18,7 @@
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*,*::before,*::after{box-sizing:inherit}
+,::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 var(--sans);font-variant-numeric:lining-nums tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,canvas:focus-visible{outline:2px solid var(--g);outline-offset:2px}
@@ -31,7 +31,7 @@ button:focus-visible,canvas:focus-visible{outline:2px solid var(--g);outline-off
 .head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .head h1{margin:0;font:400 46px/1.05 var(--serif);letter-spacing:-.01em}
 .head span{color:var(--mut)}
-.chartbox{position:relative;flex:1;min-height:360px}
+.chartbox{position:relative;flex:none;height:clamp(360px,calc(100vh - 240px),640px)}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:crosshair}
 .legend{display:flex;gap:20px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin-top:10px}
 .legend b{display:inline-block;width:22px;height:2px;vertical-align:middle;margin-right:7px;background:var(--g)}
@@ -58,13 +58,13 @@ h2{font:600 13px/1 var(--sans);color:var(--mut);margin:0 0 10px}
 .up{color:var(--g)}.dn{color:var(--neg)}
 .note{color:var(--mut);font-size:12.5px;line-height:1.5}
 .ev{margin-top:18px;padding-left:12px;border-left:2px solid var(--g);font-size:13.5px}
-.ev b{display:block;font:400 18px/1.3 var(--serif)}.ev span{color:var(--mut)}.ev p{margin:6px 0}.ev a{color:var(--g)}.ev em{color:var(--mut);font-size:12px;font-style:normal}
+.ev b{display:block;font:400 18px/1.3 var(--serif)}.ev span{color:var(--mut)}.ev p{margin:6px 0}.ev a{color:var(--g)}.ev .evx{float:right;border:0;background:transparent;color:var(--mut);font-size:12px;padding:4px 0 4px 10px}.ev em{color:var(--mut);font-size:12px;font-style:normal}
 details{font-size:13.5px;color:var(--mut)}summary{cursor:pointer;color:var(--tx)}details p{margin:10px 0 0;line-height:1.55}
 @media(max-width:860px){
   .wrap{grid-template-columns:1fr}
   aside{border-left:0;border-top:1px solid var(--line)}
   .main{padding:16px}.top{padding:14px 16px}
-  .chartbox{min-height:300px}
+  .chartbox{height:320px}
   .head h1{font-size:28px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -129,7 +129,7 @@ function events(a){
 A.forEach(events);
 const RANGES=[['1 semana',7],['1 mes',30],['6 meses',180],['1 año',365],['Todo',N]];
 const HORS=[['1 semana',7],['1 mes',30],['3 meses',90],['6 meses',180]];
-let ai=0,rn=2,hi=1,vs=0,ve=0,hov=null,F=null,drag=null;
+let ai=0,rn=2,hi=1,vs=0,ve=0,hov=null,F=null,drag=null,selEv=null,hits=[];
 const $=id=>document.getElementById(id),cv=$('cv');
 let n=N;
 function fmt(v){return v<10?v.toLocaleString('es',{minimumFractionDigits:4,maximumFractionDigits:4}):v.toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -160,8 +160,8 @@ function build(){
     if(i==0||A[i-1].g!=a.g){const h=document.createElement('h2');h.textContent=a.g;h.style.margin='16px 0 2px';$('assets').appendChild(h)}
     const m=a.v.length,c=a.v[m-1]/a.v[m-2]-1,b=document.createElement('button');
     b.className='asset';b.setAttribute('aria-pressed',i==ai);
-    b.innerHTML=`<span>${a.n}<small>${a.s}</small></span><span style="text-align:right">${fmt(a.v[m-1])}<small class="${c>=0?'up':'dn'}">${pct(c)}</small></span>`;
-    b.onclick=()=>{ai=i;hov=null;refresh()};$('assets').appendChild(b);
+    b.innerHTML=⁠ <span>${a.n}<small>${a.s}</small></span><span style="text-align:right">${fmt(a.v[m-1])}<small class="${c>=0?'up':'dn'}">${pct(c)}</small></span> ⁠;
+    b.onclick=()=>{ai=i;hov=null;selEv=null;refresh()};$('assets').appendChild(b);
   });
   [['rng',RANGES,()=>rn,i=>{rn=i;setView();hov=null;sync()}],['hor',HORS,()=>hi,i=>{hi=i;forecast();setView();hov=null;sync()}]].forEach(([id,L,get,set])=>{
     const box=$(id);box.innerHTML='';
@@ -179,19 +179,19 @@ function refresh(){n=A[ai].v.length;forecast();setView();sync()}
 function readout(idx){
   const a=A[ai],rows=$('rows');
   $('nm').textContent=a.n;$('sy').textContent=a.s;
-  const E=idx<n?a.ev.find(e=>Math.abs(e.i-idx)<=Math.max(4,(ve-vs)/50)):null,evb=$('ev');
-  if(E){const up=E.ch>=0;evb.hidden=false;evb.innerHTML=`<b>${up?'Subida':'Caída'} de ${pct(E.ch)}</b><span>${dt(E.i-15,true)} – ${dt(E.i,true)}</span><p><a href="${newsUrl(a,E)}" target="_blank" rel="noopener">Ver noticias de ese período</a></p>`}else evb.hidden=true;
+  const E=(selEv&&a.ev.includes(selEv))?selEv:(idx<n?a.ev.find(e=>Math.abs(e.i-idx)<=Math.max(4,(ve-vs)/50)):null),evb=$('ev');
+  if(E){const up=E.ch>=0;evb.hidden=false;evb.innerHTML=⁠ ${E===selEv?'<button type="button" class="evx" aria-label="Cerrar">Cerrar ✕</button>':''}<b>${up?'Subida':'Caída'} de ${pct(E.ch)}</b><span>${dt(E.i-15,true)} – ${dt(E.i,true)}</span><p><a href="${newsUrl(a,E)}" target="_blank" rel="noopener">Ver noticias de ese período</a></p> ⁠;const x=evb.querySelector('.evx');if(x)x.onclick=()=>{selEv=null;draw()}}else evb.hidden=true;
   const base=a.v[Math.max(0,Math.ceil(vs))];
   if(idx<n){
     const v=a.v[idx];
     $('rd').textContent=dt(idx);$('rv').textContent=fmt(v);
     const c=v/base-1;$('rk').className='k '+(c>=0?'up':'dn');$('rk').textContent=pct(c)+' desde el inicio del período';
-    rows.innerHTML=`<dt>Tipo</dt><dd>Dato histórico</dd><dt>Máx. del período</dt><dd>${fmt(Math.max(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd><dt>Mín. del período</dt><dd>${fmt(Math.min(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd>`;
+    rows.innerHTML=⁠ <dt>Tipo</dt><dd>Dato histórico</dd><dt>Máx. del período</dt><dd>${fmt(Math.max(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd><dt>Mín. del período</dt><dd>${fmt(Math.min(...a.v.slice(Math.max(0,Math.ceil(vs)),idx+1)))}</dd> ⁠;
   }else{
     const k=idx-n,v=F.mid[k],step=k+1,conf=Math.round(100*Math.exp(-step/45));
     $('rd').textContent=dt(idx)+' · proyección';$('rv').textContent=fmt(v);
     const c=v/a.v[n-1]-1;$('rk').className='k '+(c>=0?'up':'dn');$('rk').textContent=pct(c)+' frente a hoy';
-    rows.innerHTML=`<dt>Rango probable</dt><dd>${fmt(F.lo[k])} – ${fmt(F.hi[k])}</dd><dt>Margen</dt><dd>± ${((F.hi[k]-F.lo[k])/2/v*100).toLocaleString('es',{maximumFractionDigits:1})} %</dd><dt>Confianza</dt><dd>${conf} %</dd><dd style="grid-column:1/-1;text-align:left"><div class="bar"><div style="width:${conf}%"></div></div></dd>`;
+    rows.innerHTML=⁠ <dt>Rango probable</dt><dd>${fmt(F.lo[k])} – ${fmt(F.hi[k])}</dd><dt>Margen</dt><dd>± ${((F.hi[k]-F.lo[k])/2/v*100).toLocaleString('es',{maximumFractionDigits:1})} %</dd><dt>Confianza</dt><dd>${conf} %</dd><dd style="grid-column:1/-1;text-align:left"><div class="bar"><div style="width:${conf}%"></div></div></dd> ⁠;
   }
 }
 function draw(){
@@ -229,16 +229,16 @@ function draw(){
   for(let i=i0+1;i<=e;i++)c.lineTo(X(i),Y(a.v[i]));
   c.strokeStyle='#3ddc84';c.lineWidth=2;c.lineJoin='round';c.stroke();
   c.lineTo(X(e),T+H);c.lineTo(X(i0),T+H);c.closePath();c.fillStyle=gr;c.fill();
-  a.ev.forEach(e=>{if(e.i<vs||e.i>ve)return;const x=X(e.i),y=Y(a.v[e.i]);c.fillStyle='#000';c.strokeStyle='#3ddc84';c.lineWidth=1.5;c.beginPath();c.arc(x,y,5,0,6.2832);c.fill();c.stroke()});
+  hits=[];a.ev.forEach(e=>{if(e.i<vs||e.i>ve)return;const x=X(e.i),y=Y(a.v[e.i]),sel=e===selEv;hits.push({e,x,y});c.fillStyle=sel?'#3ddc84':'#000';c.strokeStyle='#3ddc84';c.lineWidth=1.5;c.beginPath();c.arc(x,y,sel?7:5,0,6.2832);c.fill();c.stroke()});
   // hoy
   if(vs<n-1&&ve>n-1){c.setLineDash([3,5]);c.strokeStyle='rgba(233,245,238,.28)';c.beginPath();c.moveTo(X(n-1),T);c.lineTo(X(n-1),T+H);c.stroke();c.setLineDash([])}
   // proyección
   let px=X(n-1),py=Y(a.v[n-1]),pl=py,ph=py;
   for(let j=0;j<h;j++){
     const x=X(n+j),al=.1+.85*Math.pow(1-j/h,1.3),yl=Y(F.hi[j]),yh=Y(F.lo[j]);
-    c.fillStyle=`rgba(61,220,132,${al*.16})`;
+    c.fillStyle=⁠ rgba(61,220,132,${al*.16}) ⁠;
     c.beginPath();c.moveTo(px,pl);c.lineTo(x,yl);c.lineTo(x,yh);c.lineTo(px,ph);c.closePath();c.fill();
-    c.strokeStyle=`rgba(61,220,132,${al})`;c.lineWidth=2;
+    c.strokeStyle=⁠ rgba(61,220,132,${al}) ⁠;c.lineWidth=2;
     const y=Y(F.mid[j]);c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();
     px=x;py=y;pl=yl;ph=yh;
   }
@@ -268,7 +268,15 @@ cv.addEventListener('pointermove',e=>{
   }
   hov=idxAt(e);draw();
 });
-cv.addEventListener('pointerup',e=>{if(drag&&Math.abs(e.clientX-drag.x)<=3){hov=idxAt(e);draw()}drag=null});
+function pick(ev){
+  const r=cv.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top;
+  let best=null,bd=22;
+  hits.forEach(h=>{const d=Math.hypot(h.x-px,h.y-py);if(d<=bd){bd=d;best=h}});
+  if(best){selEv=best.e;hov=best.e.i}else{selEv=null;hov=idxAt(ev)}
+  draw();
+  if(best&&matchMedia('(max-width:860px)').matches)$('ev').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+cv.addEventListener('pointerup',e=>{if(drag&&Math.abs(e.clientX-drag.x)<=3)pick(e);drag=null});
 cv.addEventListener('pointercancel',()=>drag=null);
 cv.addEventListener('pointerleave',()=>{if(!drag){hov=null;draw()}});
 cv.addEventListener('wheel',e=>{
@@ -294,7 +302,7 @@ async function load(){
     a.v=j.v;a.t=j.t;events(a);ok++;
   }catch(e){}}));
   $('src').textContent=ok==A.length?'Datos reales de Twelve Data · cierres diarios, pueden tener retraso.':ok?'Datos reales parciales; el resto es simulado.':'Sin conexión con la fuente de datos: se muestran datos simulados de demostración.';
-  hov=null;build();refresh();
+  hov=null;selEv=null;build();refresh();
 }
 build();refresh();load();
 </script>
